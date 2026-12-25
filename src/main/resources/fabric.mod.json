@@ -1,0 +1,31 @@
+{
+	"schemaVersion": 1,
+	"id": "cakemod",
+	"version": "${version}",
+	"name": "Cake Mod",
+	"description": "Eat 9 cakes and you turn into a cake. R makes you bigger, L makes you smaller.",
+	"authors": [],
+	"license": "CC0-1.0",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.cakemod.CakeMod"
+		],
+		"client": [
+			"com.cakemod.client.CakeModClient"
+		]
+	},
+	"mixins": [
+		"cakemod.mixins.json",
+		{
+			"config": "cakemod.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4.1",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

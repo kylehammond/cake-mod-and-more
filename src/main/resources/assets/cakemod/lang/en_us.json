@@ -1,0 +1,9 @@
+{
+	"key.category.cakemod.main": "Cake Mod",
+	"key.cakemod.grow": "Get Bigger",
+	"key.cakemod.shrink": "Get Smaller",
+	"message.cakemod.progress": "Cakes eaten: %s / %s",
+	"message.cakemod.became_cake": "You turned into a cake!",
+	"message.cakemod.became_normal": "You are yourself again.",
+	"message.cakemod.size": "Size: %sx"
+}
