@@ -6,14 +6,14 @@ A small Minecraft: Java Edition mod, written to be read by first-time modders.
 
 ## What it does
 
-- Eat **9 cakes** and you turn into a cake.
-- Eat **one more** and you turn back to normal. One more again and you are a cake again, and so on.
+- Eat **9 whole cakes** and you turn into a cake.
+- Eat **one more whole cake** and you turn back to normal. One more again and you are a cake again, and so on.
 - Hold **R** to get bigger and **L** to get smaller. Your size stays the same whether you are a cake or not.
 
 Three things worth knowing:
 
-- "A cake" here means one **slice**: one right-click on a placed cake. (A whole cake is 7 slices, so 9 whole cakes would be 63 clicks.) See "Things to try" to change that.
-- The mod lets you eat cake even when your hunger bar is full. Otherwise you could not reach 9.
+- A whole cake is 7 slices, one per right-click, so the first change takes 63 clicks. Slices from different cakes add up.
+- The mod lets you eat cake even when your hunger bar is full. Otherwise 9 whole cakes would be very hard to reach.
 - Minecraft normally uses L for the Advancements screen. The mod unbinds that so L is free. You can give Advancements another key in Options > Controls > Key Binds, and rebind R and L there too.
 
 Built for Minecraft **26.4.1** with the **Fabric** mod loader.
@@ -28,7 +28,7 @@ From this folder, in Terminal:
 
 That builds the mod and opens a test copy of Minecraft with it loaded. The first run downloads a lot and is slow. The test copy keeps its worlds and settings in `run/`, apart from your real game, and signs you in as a made-up offline player.
 
-To try the mod quickly: make a Creative world, put a cake on the ground, right-click it 9 times, then press **F5** to see yourself from outside.
+To try the mod quickly: make a Creative world, put a cake on the ground, right-click until it is gone, repeat until you have finished 9 cakes, then press **F5** to see yourself from outside.
 
 | Command | What it does |
 | --- | --- |
@@ -85,8 +85,8 @@ Read the files in this order. Each one starts with a comment explaining what it 
 ### What happens when you eat cake
 
 1. You right-click a cake. Minecraft runs its own method `CakeBlock.eat`.
-2. `CakeBlockMixin` has added a line to the end of that method, which calls `CakeState.onAteCake`.
-3. `onAteCake` adds 1 to your cake count. The count is a **data attachment**, so Fabric saves it with the world and sends it to every client.
+2. `CakeBlockMixin` has added a line to the end of that method, which calls `CakeState.onAteSlice`.
+3. `onAteSlice` adds 1 to your slice count (7 slices make one whole cake). The count is a **data attachment**, so Fabric saves it with the world and sends it to every client.
 4. On each client, `AvatarRendererMixin` sees the count says "cake" and `LivingEntityRendererMixin` draws a cake block where your body would be.
 
 ### What happens when you hold R
@@ -120,7 +120,7 @@ Small changes first. Change something, run `./mc runClient`, and see what happen
 3. Change the messages in `en_us.json`.
 4. Turn into something else: in `AvatarRendererMixin.java`, swap `Blocks.CAKE` for `Blocks.TNT` or `Blocks.PUMPKIN`.
 5. Play a different sound when you transform: look at `SoundEvents` in `CakeState.java`.
-6. Harder: count whole cakes instead of slices. In `CakeBlockMixin`, the `state` argument knows how many bites the cake had (`state.getValue(CakeBlock.BITES)`), and the last slice is the one eaten when that number is 6.
+6. Harder: only count a cake when *you* eat its last slice. In `CakeBlockMixin`, the `state` argument knows how many bites the cake had (`state.getValue(CakeBlock.BITES)`), and the last slice is the one eaten when that number is 6.
 7. Harder: add a third key that resets your size to normal. You will need a new key mapping and either a new payload or an extra value in `ResizePayload`.
 
 ## Finding your own way around Minecraft's code

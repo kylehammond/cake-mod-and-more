@@ -10,24 +10,32 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.CakeBlock;
 
 /**
- * The rules of the mod: how many cakes you have eaten, and whether that makes you a cake.
+ * The rules of the mod: how many WHOLE cakes you have eaten, and whether that makes you a cake.
  *
- * <p>We only store ONE number per player: the cake count. "Am I a cake?" is worked out
+ * <p>A placed cake is eaten one slice at a time, and has 7 slices. We only store ONE number
+ * per player: the slices eaten. "How many whole cakes?" and "Am I a cake?" are worked out
  * from that number every time somebody asks. Storing less means fewer ways for the data
  * to get out of step with itself.
  */
 public final class CakeState {
-	/** How many cakes it takes to transform the first time. Try changing it! */
+	/** How many whole cakes it takes to transform the first time. Try changing it! */
 	public static final int CAKES_TO_TRANSFORM = 9;
+
+	/**
+	 * How many slices make one whole cake. Minecraft's cake block can be bitten 6 times
+	 * and still be there; the 7th slice finishes it.
+	 */
+	public static final int SLICES_PER_CAKE = CakeBlock.MAX_BITES + 1;
 
 	/**
 	 * A "data attachment": a piece of our own data glued onto a vanilla object (here, a player).
 	 * Fabric API does the boring parts for us, and each builder line switches one of them on:
 	 */
-	public static final AttachmentType<Integer> CAKES_EATEN = AttachmentRegistry.create(
-			CakeMod.id("cakes_eaten"),
+	public static final AttachmentType<Integer> SLICES_EATEN = AttachmentRegistry.create(
+			CakeMod.id("slices_eaten"),
 			builder -> builder
 					// Save it in the world file, so it survives quitting the game.
 					// A Codec describes how to write a value to disk and read it back.
@@ -46,9 +54,18 @@ public final class CakeState {
 	public static void register() {
 	}
 
-	/** How many cakes this player has eaten. Works on the server and on the client. */
+	/** How many slices this player has eaten. Works on the server and on the client. */
+	public static int slicesEaten(Entity entity) {
+		return entity.getAttachedOrElse(SLICES_EATEN, 0);
+	}
+
+	/**
+	 * How many whole cakes that adds up to. Dividing two ints throws away the remainder,
+	 * so 62 slices is 8 cakes and 63 slices is 9. Slices count wherever they came from:
+	 * finishing off half a cake and then half of another adds up to one.
+	 */
 	public static int cakesEaten(Entity entity) {
-		return entity.getAttachedOrElse(CAKES_EATEN, 0);
+		return slicesEaten(entity) / SLICES_PER_CAKE;
 	}
 
 	/**
@@ -64,21 +81,23 @@ public final class CakeState {
 		return eaten >= CAKES_TO_TRANSFORM && (eaten - CAKES_TO_TRANSFORM) % 2 == 0;
 	}
 
-	/** Server side: the player just ate some cake. Called from CakeBlockMixin. */
-	public static void onAteCake(ServerPlayer player) {
+	/** Server side: the player just ate one slice. Called from CakeBlockMixin. */
+	public static void onAteSlice(ServerPlayer player) {
 		boolean wasCake = isCake(player);
-		int eaten = cakesEaten(player) + 1;
-		player.setAttached(CAKES_EATEN, eaten);
+		int slices = slicesEaten(player) + 1;
+		player.setAttached(SLICES_EATEN, slices);
 		boolean isCake = isCake(player);
 
 		// Tell the player what happened, in the small text above the hotbar.
 		// Component.translatable looks the text up in assets/cakemod/lang/en_us.json.
-		if (isCake) {
+		if (isCake && !wasCake) {
 			player.sendOverlayMessage(Component.translatable("message.cakemod.became_cake"));
-		} else if (wasCake) {
+		} else if (wasCake && !isCake) {
 			player.sendOverlayMessage(Component.translatable("message.cakemod.became_normal"));
 		} else {
-			player.sendOverlayMessage(Component.translatable("message.cakemod.progress", eaten, CAKES_TO_TRANSFORM));
+			// % gives the remainder: the slices eaten towards the next whole cake.
+			player.sendOverlayMessage(Component.translatable("message.cakemod.progress",
+					cakesEaten(player), slices % SLICES_PER_CAKE, SLICES_PER_CAKE));
 		}
 
 		// A little "ding" whenever you change shape. Passing null as the first argument

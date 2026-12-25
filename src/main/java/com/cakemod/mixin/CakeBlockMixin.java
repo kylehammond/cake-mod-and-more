@@ -37,20 +37,20 @@ public abstract class CakeBlockMixin {
 	 * <p>It is static because the method we are injecting into is static.
 	 */
 	@Inject(method = "eat", at = @At("RETURN"))
-	private static void cakemod$countCake(LevelAccessor level, BlockPos pos, BlockState state, Player player,
+	private static void cakemod$countSlice(LevelAccessor level, BlockPos pos, BlockState state, Player player,
 			CallbackInfoReturnable<InteractionResult> cir) {
 		// eat() runs on the client AND the server. Only the server keeps score, and only a
 		// server-side player is a ServerPlayer, so this check picks the server's copy.
 		// consumesAction() is true when a slice really was eaten.
 		if (cir.getReturnValue().consumesAction() && player instanceof ServerPlayer serverPlayer) {
-			CakeState.onAteCake(serverPlayer);
+			CakeState.onAteSlice(serverPlayer);
 		}
 	}
 
 	/**
 	 * Normally you cannot eat cake when your hunger bar is full: eat() begins with
 	 * {@code player.canEat(false)}, where false means "not allowed when full". That would
-	 * make it nearly impossible to reach 9 cakes, so {@code @ModifyArg} swaps that
+	 * make it very hard to eat 9 whole cakes (63 slices), so {@code @ModifyArg} swaps that
 	 * argument for true: cake is always edible.
 	 */
 	@ModifyArg(method = "eat", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;canEat(Z)Z"))

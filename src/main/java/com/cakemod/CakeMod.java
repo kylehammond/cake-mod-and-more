@@ -24,7 +24,7 @@ import net.minecraft.resources.Identifier;
  *
  * <p>How the pieces of this mod fit together:
  * <pre>
- *   eating:  CakeBlockMixin  -> CakeState.onAteCake()   (server counts the cakes)
+ *   eating:  CakeBlockMixin  -> CakeState.onAteSlice()  (server counts the slices)
  *   keys:    CakeModClient   -> ResizePayload -> PlayerSize.resize()  (client asks, server does)
  *   drawing: AvatarRendererMixin + LivingEntityRendererMixin  (client draws you as a cake)
  * </pre>
@@ -49,7 +49,7 @@ public class CakeMod implements ModInitializer {
 
 		// 4. When you die, the game builds a brand new player object for the respawn.
 		//    Copy the size across so dying does not reset it.
-		//    (The cake counter copies itself: see copyOnDeath() in CakeState.)
+		//    (The slice counter copies itself: see copyOnDeath() in CakeState.)
 		ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> PlayerSize.copy(oldPlayer, newPlayer));
 	}
 
