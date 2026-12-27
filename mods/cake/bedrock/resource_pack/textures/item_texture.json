@@ -1,0 +1,12 @@
+{
+  "resource_pack_name": "cakemod",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "cakemod_grow": {
+      "textures": "textures/blocks/mushroom_red"
+    },
+    "cakemod_shrink": {
+      "textures": "textures/blocks/mushroom_brown"
+    }
+  }
+}

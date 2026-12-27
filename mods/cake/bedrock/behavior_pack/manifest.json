@@ -1,0 +1,54 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Cake Mod",
+    "description": "Eat 9 cakes and turn into a cake. Grow and shrink with the mushrooms.",
+    "uuid": "c31e69be-dd77-4125-9f9d-ff416b6e8b89",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "029850ca-d4c0-446e-aaf9-c8820f6badf9",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "fbb6adbd-8978-42b8-8c67-10e9ba778940",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "1ed36177-3fc2-423c-97b7-7ccb1d18117f",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.12.0"
+    }
+  ]
+}

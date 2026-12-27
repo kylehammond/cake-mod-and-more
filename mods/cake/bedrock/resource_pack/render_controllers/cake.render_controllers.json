@@ -1,0 +1,62 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.cakemod.top": {
+      "geometry": "Geometry.cakemod",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.cake_top"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "top": true
+        }
+      ]
+    },
+    "controller.render.cakemod.side": {
+      "geometry": "Geometry.cakemod",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.cake_side"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "side": true
+        }
+      ]
+    },
+    "controller.render.cakemod.bottom": {
+      "geometry": "Geometry.cakemod",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.cake_bottom"
+      ],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "bottom": true
+        }
+      ]
+    }
+  }
+}

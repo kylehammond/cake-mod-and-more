@@ -1,0 +1,39 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Cake Mod looks",
+    "description": "The cake body and mushroom icons.",
+    "uuid": "1ed36177-3fc2-423c-97b7-7ccb1d18117f",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "452d9b38-350e-4b25-baf7-be897856e0fd",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "c31e69be-dd77-4125-9f9d-ff416b6e8b89",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -43,3 +43,9 @@ replay_*.log
 
 .jdk/
 .gradle-home/
+
+# bedrock build output and downloaded vanilla files
+
+dist/
+.vanilla/
+__pycache__/
