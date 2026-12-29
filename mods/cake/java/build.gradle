@@ -30,6 +30,15 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
+// The robot player in src/gametest: ./mc runClientGameTest
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "cakemod-test"
+		enableGameTests = false
+	}
+}
+
 processResources {
 	def version = project.version
 	inputs.property "version", version

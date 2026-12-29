@@ -8,7 +8,9 @@ A small Minecraft: Java Edition mod, written to be read by first-time modders.
 
 - Eat **9 whole cakes** and you turn into a cake.
 - Eat **one more whole cake** and you turn back to normal. One more again and you are a cake again, and so on.
-- Hold **R** to get bigger and **L** to get smaller. Your size stays the same whether you are a cake or not.
+- Hold **R** to get bigger and **L** to get smaller.
+- Only a cake can be smaller than a normal player. A small cake who turns back grows to normal size, as soon as there is room.
+- You never grow into a block. Beside a wall you are moved away from it, and in a small space you stop growing.
 
 Three things worth knowing:
 
@@ -36,6 +38,7 @@ To try the mod quickly: make a Creative world, put a cake on the ground, right-c
 | --- | --- |
 | `./mc runClient` | Start Minecraft with the mod |
 | `./mc build` | Build the mod file into `build/libs/cake-mod-1.0.0.jar` |
+| `./mc runClientGameTest` | Watch a robot play the mod and check the rules (about 2 minutes) |
 | `./mc genSources` | Decompile Minecraft so your editor can show you its code |
 
 `./mc` is a small script that runs Gradle, the build tool. On this Mac it uses a copy of Java 25 unpacked into `.jdk/`. That folder is not stored in git, so on another computer install Java 25 first (for example from <https://aws.amazon.com/corretto/>) and `./mc` will use that.
@@ -83,6 +86,7 @@ Read the files in this order. Each one starts with a comment explaining what it 
 | `java/src/client/java/com/cakemod/client/mixin/AvatarRendererMixin.java` | Drawing step 1: notice that a player is a cake. |
 | `java/src/client/java/com/cakemod/client/mixin/LivingEntityRendererMixin.java` | Drawing step 2: draw a cake instead of a person. |
 | `java/src/main/resources/assets/cakemod/lang/en_us.json` | All the text the mod shows, in one place. |
+| `java/src/gametest/java/com/cakemod/test/CakeModPlayTest.java` | A robot that plays the real game to test the mod. |
 
 ### What happens when you eat cake
 
@@ -96,7 +100,8 @@ Read the files in this order. Each one starts with a comment explaining what it 
 1. `CakeModClient` checks 20 times a second whether R is held.
 2. If it is, the client sends a `ResizePayload` to the server: "this player wants to grow".
 3. The server runs `PlayerSize.resize`, which raises your `scale` attribute by 3%.
-4. Minecraft does the rest: it already knows how to save that attribute, send it to clients, and resize your body, hitbox and camera.
+4. Before that counts, `PlayerSize` checks that your bigger body fits. If it doesn't, you are moved aside or stay the size you were.
+5. Minecraft does the rest: it already knows how to save that attribute, send it to clients, and resize your body, hitbox and camera.
 
 The client only ever *asks*. The server decides. That habit matters once you play with other people, because a player's own client can be modified to lie.
 

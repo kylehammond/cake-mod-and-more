@@ -1,6 +1,8 @@
 // START HERE (Bedrock). The game runs this file when the world opens.
 import { world, system, ItemStack } from "@minecraft/server";
-import { SLICES_PER_CAKE, TICKS_PER_BITE, SIZES, NORMAL_SIZE, cakesEaten, isCake, resize } from "./rules.js";
+import {
+	SLICES_PER_CAKE, TICKS_PER_BITE, SIZES, NORMAL_SIZE, cakesEaten, isCake, resize, bodyPoints, spotsNearby,
+} from "./rules.js";
 
 const SLICES = "cakemod:slices"; // saved on the player
 const SIZE = "cakemod:size"; // saved on the player: a place in the SIZES list
@@ -33,7 +35,7 @@ function eatSlice(player, cake) {
 	if (hunger) hunger.setCurrentValue(Math.min(hunger.currentValue + 2, hunger.effectiveMax));
 	player.dimension.playSound("random.eat", player.location);
 
-	const before = player.getDynamicProperty(SLICES) ?? 0;
+	const before = slicesEaten(player);
 	const slices = before + 1;
 	player.setDynamicProperty(SLICES, slices);
 	player.setProperty(LOOKS_LIKE_CAKE, isCake(slices));
@@ -48,19 +50,79 @@ function eatSlice(player, cake) {
 	}
 }
 
+const slicesEaten = (player) => player.getDynamicProperty(SLICES) ?? 0;
+const sizeOf = (player) => player.getDynamicProperty(SIZE) ?? NORMAL_SIZE;
+
 // Growing and shrinking: hold a mushroom and use it.
 world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
 	if (!ITEMS.includes(itemStack.typeId)) return;
-	const index = resize(source.getDynamicProperty(SIZE) ?? NORMAL_SIZE, itemStack.typeId === ITEMS[0]);
-	source.setDynamicProperty(SIZE, index);
-	source.triggerEvent(`cakemod:size_${index}`);
-	source.onScreenDisplay.setActionBar(`Size: ${SIZES[index]}x`);
+	const grow = itemStack.typeId === ITEMS[0];
+	const cake = isCake(slicesEaten(source));
+	const index = resize(sizeOf(source), grow, cake);
+	let message = `Size: ${SIZES[index]}x`;
+	if (!grow && !cake && index === sizeOf(source)) message = "Only cakes can be smaller than normal";
+	else if (!changeSize(source, index)) message = "No room to grow here";
+	source.onScreenDisplay.setActionBar(message);
 });
 
+// A small cake who turned back into a person grows to normal, a size at a time, as soon as there is room.
+system.runInterval(() => {
+	for (const player of world.getAllPlayers()) {
+		if (isCake(slicesEaten(player)) || sizeOf(player) >= NORMAL_SIZE) continue;
+		if (!changeSize(player, sizeOf(player) + 1)) player.onScreenDisplay.setActionBar("No room to grow here");
+	}
+}, 10);
+
+// Changes the size, but only if the new body fits. Otherwise you would grow into the block next to you and suffocate.
+function changeSize(player, index) {
+	const old = sizeOf(player);
+	if (index > old && !makeFit(player, index, old)) return false;
+	setSize(player, index);
+	if (index > old) checkAgainSoon(player, index, old);
+	return true;
+}
+
+function setSize(player, index) {
+	player.setDynamicProperty(SIZE, index);
+	player.triggerEvent(`cakemod:size_${index}`);
+}
+
+// You may have been walking while you grew, so look again a moment later and go back if it went wrong.
+function checkAgainSoon(player, index, old) {
+	system.runTimeout(() => {
+		if (player.isValid && sizeOf(player) === index && !makeFit(player, index, old)) setSize(player, old);
+	}, 5);
+}
+
+// Finds a place for a body of this size, here or a small shuffle away. Returns false if there is none.
+function makeFit(player, index, old) {
+	const spots = spotsNearby(player.location, SIZES[old], SIZES[index]);
+	const spot = spots.find((feet) => hasRoom(player, feet, SIZES[index]));
+	if (!spot) return false;
+	if (spot !== spots[0]) player.teleport(spot, { keepVelocity: true });
+	return true;
+}
+
+// Looks from the middle of your body to points all over the new one. Anything solid in the way means no room.
+function hasRoom(player, feet, size) {
+	const middle = player.getAABB().center;
+	return bodyPoints(feet, size).every((point) => {
+		const [x, y, z] = [point.x - middle.x, point.y - middle.y, point.z - middle.z];
+		const distance = Math.hypot(x, y, z);
+		const way = { x: x / distance, y: y / distance, z: z / distance };
+		const hit = player.dimension.getBlockFromRay(middle, way, { maxDistance: Math.ceil(distance) });
+		if (!hit) return true;
+		const at = (axis) => hit.block.location[axis] + hit.faceLocation[axis] - middle[axis];
+		return Math.hypot(at("x"), at("y"), at("z")) >= distance;
+	});
+}
+
 // Joining or coming back to life: put your shape and size back, and hand out any missing mushroom.
-world.afterEvents.playerSpawn.subscribe(({ player }) => {
-	player.setProperty(LOOKS_LIKE_CAKE, isCake(player.getDynamicProperty(SLICES) ?? 0));
-	player.triggerEvent(`cakemod:size_${player.getDynamicProperty(SIZE) ?? NORMAL_SIZE}`);
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+	player.setProperty(LOOKS_LIKE_CAKE, isCake(slicesEaten(player)));
+	setSize(player, sizeOf(player));
+	// A giant may not fit where they come back to life. If not, they go back to normal size.
+	if (!initialSpawn && sizeOf(player) > NORMAL_SIZE) checkAgainSoon(player, sizeOf(player), NORMAL_SIZE);
 
 	const inventory = player.getComponent("minecraft:inventory")?.container;
 	if (!inventory) return;

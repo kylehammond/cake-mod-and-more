@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "cakemod-test",
+	"version": "1.0.0",
+	"name": "Cake Mod tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.cakemod.test.CakeModPlayTest"
+		]
+	},
+	"depends": {
+		"cakemod": "*"
+	}
+}

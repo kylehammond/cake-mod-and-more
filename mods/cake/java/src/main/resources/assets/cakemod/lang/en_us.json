@@ -5,5 +5,7 @@
 	"message.cakemod.progress": "Whole cakes eaten: %s  (next one: %s / %s slices)",
 	"message.cakemod.became_cake": "You turned into a cake!",
 	"message.cakemod.became_normal": "You are yourself again.",
-	"message.cakemod.size": "Size: %sx"
+	"message.cakemod.size": "Size: %sx",
+	"message.cakemod.only_cakes_shrink": "Only cakes can be smaller than normal",
+	"message.cakemod.no_room": "No room to grow here"
 }

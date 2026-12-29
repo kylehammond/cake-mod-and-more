@@ -11,5 +11,5 @@ One repo for a collection of Minecraft mod ideas: `mods/<name>/java` (Fabric) an
 - Each mod has a card per edition on the board. A card stays In Progress until tried in the real game.
 
 ## Checks
-- Java: `cd mods/<name>/java && ./mc build`
+- Java: `cd mods/<name>/java && ./mc build && ./mc runClientGameTest` (opens the game and plays it, about 2 minutes)
 - Bedrock: `cd mods/<name>/bedrock && node --test test/*.mjs && python3 build.py` (makes `dist/*.mcaddon`)

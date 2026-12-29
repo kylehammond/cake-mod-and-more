@@ -2,6 +2,7 @@ package com.cakemod;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.resources.Identifier;
@@ -47,10 +48,12 @@ public class CakeMod implements ModInitializer {
 		ServerPlayNetworking.registerGlobalReceiver(ResizePayload.TYPE,
 				(payload, context) -> PlayerSize.resize(context.player(), payload.grow()));
 
-		// 4. When you die, the game builds a brand new player object for the respawn.
-		//    Copy the size across so dying does not reset it.
-		//    (The slice counter copies itself: see copyOnDeath() in CakeState.)
-		ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> PlayerSize.copy(oldPlayer, newPlayer));
+		// 4. Dying keeps your size and your slices (see copyOnDeath() in CakeState), but check
+		//    that a giant fits in the place where they come back to life.
+		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> PlayerSize.fitAfterRespawn(newPlayer));
+
+		// 5. Every tick, let small people (cakes who have just turned back) grow to normal size.
+		ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().forEach(PlayerSize::growBackToNormal));
 	}
 
 	/** Builds a name like "cakemod:something". Minecraft names nearly everything this way. */
