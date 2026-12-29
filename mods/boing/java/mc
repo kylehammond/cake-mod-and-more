@@ -1,0 +1,12 @@
+#!/bin/sh
+# Runs Gradle, the build tool:  ./mc runClient  (play)   ./mc build  (make the mod file)
+# On this computer it borrows the copy of Java that the Cake mod unpacked. Elsewhere it uses your own Java 25.
+cd "$(dirname "$0")" || exit 1
+cake="$(cd ../../cake/java && pwd)"
+for home in "$cake"/.jdk/*/Contents/Home; do
+	if [ -d "$home" ]; then
+		export JAVA_HOME="$home"
+		export GRADLE_USER_HOME="$cake/.gradle-home"
+	fi
+done
+exec ./gradlew "$@"

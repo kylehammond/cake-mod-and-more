@@ -1,0 +1,61 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.cakemod.cake": {
+      "loop": true,
+      "bones": {
+        "top": {
+          "position": [
+            0,
+            "variable.cakemod_hop * 4.8",
+            0
+          ],
+          "rotation": [
+            0,
+            "-query.body_y_rotation",
+            "variable.cakemod_tilt"
+          ],
+          "scale": [
+            "variable.cakemod_wide",
+            "variable.cakemod_tall",
+            "variable.cakemod_wide"
+          ]
+        },
+        "side": {
+          "position": [
+            0,
+            "variable.cakemod_hop * 4.8",
+            0
+          ],
+          "rotation": [
+            0,
+            "-query.body_y_rotation",
+            "variable.cakemod_tilt"
+          ],
+          "scale": [
+            "variable.cakemod_wide",
+            "variable.cakemod_tall",
+            "variable.cakemod_wide"
+          ]
+        },
+        "bottom": {
+          "position": [
+            0,
+            "variable.cakemod_hop * 4.8",
+            0
+          ],
+          "rotation": [
+            0,
+            "-query.body_y_rotation",
+            "variable.cakemod_tilt"
+          ],
+          "scale": [
+            "variable.cakemod_wide",
+            "variable.cakemod_tall",
+            "variable.cakemod_wide"
+          ]
+        }
+      }
+    }
+  }
+}

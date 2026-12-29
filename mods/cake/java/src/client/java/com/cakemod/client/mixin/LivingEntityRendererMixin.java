@@ -2,7 +2,6 @@ package com.cakemod.client.mixin;
 
 import com.cakemod.client.CakeRendering;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -42,8 +41,9 @@ public abstract class LivingEntityRendererMixin {
 		poseStack.pushPose();
 		// Your size from the R and L keys. Scale 1 draws the cake at the size of a placed cake.
 		poseStack.scale(avatar.scale, avatar.scale, avatar.scale);
-		// Turn the cake to face the way the player's body faces.
-		poseStack.rotateDegrees(Axis.YP, 180.0F - avatar.bodyRot);
+		// We don't turn the cake when you turn: hitboxes never turn, so its corners would poke into walls.
+		// A cake looks the same from every side anyway.
+		CakeRendering.animate(poseStack, avatar);
 		// A block model's corner is at 0,0,0. Slide it half a block so its middle is on the player.
 		poseStack.translate(-0.5F, 0.0F, -0.5F);
 		// The overlay makes the cake flash red when the player is hurt, like a normal player does.

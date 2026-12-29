@@ -19,23 +19,25 @@ export function isCake(slices) {
 	return eaten >= CAKES_TO_TRANSFORM && (eaten - CAKES_TO_TRANSFORM) % 2 === 0;
 }
 
-// One step bigger or smaller. Being smaller than normal is only for cakes.
+// One step bigger or smaller. Shrinking below normal is only for cakes (but you keep that size when you turn back).
 export function resize(index, grow, cake) {
 	if (grow) return Math.min(index + 1, SIZES.length - 1);
 	const smallest = cake ? 0 : NORMAL_SIZE;
 	return index > smallest ? index - 1 : index;
 }
 
-// A normal player is this wide and tall, in blocks.
-const WIDTH = 0.6;
-const HEIGHT = 1.8;
+// How wide and tall a body is at size 1, in blocks. build.py reads this and gives the player the same shape.
+export const BODIES = {
+	"person": { "width": 0.6, "height": 1.8 },
+	"cake": { "width": 0.875, "height": 0.5 }
+};
 
 // Points all over the outside of a body, less than a thin wall apart. `feet` is where the player stands.
 // The body is measured a tiny bit small, so touching a wall or standing on a carpet is fine.
-export function bodyPoints(feet, size) {
-	const half = (WIDTH * size) / 2 - 0.02;
+export function bodyPoints(feet, size, body) {
+	const half = (body.width * size) / 2 - 0.02;
 	const xs = spread(feet.x - half, feet.x + half);
-	const ys = spread(feet.y + 0.1, feet.y + HEIGHT * size - 0.02);
+	const ys = spread(feet.y + Math.min(0.1, body.height * size * 0.5), feet.y + body.height * size - 0.02);
 	const zs = spread(feet.z - half, feet.z + half);
 	const outside = (list, i) => i === 0 || i === list.length - 1;
 	const points = [];
@@ -52,8 +54,8 @@ function spread(low, high) {
 }
 
 // Where you could stand after growing: right here first, then a small shuffle to each side, nearest first.
-export function spotsNearby(feet, oldSize, newSize) {
-	const reach = (WIDTH * (newSize - oldSize)) / 2;
+// `reach` is how much further your body sticks out on each side than before.
+export function spotsNearby(feet, reach) {
 	const shuffles = [0, -reach / 2, reach / 2, -reach, reach];
 	return shuffles
 		.flatMap((x) => shuffles.map((z) => ({ x, z })))

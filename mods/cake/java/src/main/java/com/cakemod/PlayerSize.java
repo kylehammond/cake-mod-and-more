@@ -3,10 +3,13 @@ package com.cakemod;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -18,11 +21,11 @@ import net.minecraft.world.phys.Vec3;
  * clients, resizes the hitbox and camera, and draws the player bigger or smaller.
  * All we do is change the number. Using what the game gives you is the best kind of modding.
  *
- * <p>There are two rules on top: only a cake can be smaller than a normal player, and you
- * never grow into a block.
+ * <p>There are two rules on top: only a cake can shrink below normal size (but you keep that
+ * size when you turn back), and you never grow into a block.
  */
 public final class PlayerSize {
-	/** The size of a normal player, and the smallest a person can be. */
+	/** The size of a normal player, and the smallest a person can shrink to. */
 	public static final double NORMAL_SCALE = 1.0;
 
 	/** Smallest size for a cake, and largest size for anybody. The game itself allows 0.0625 to 16. */
@@ -35,13 +38,16 @@ public final class PlayerSize {
 	 */
 	public static final double STEP = 1.03;
 
+	/** A cake's body: as wide and tall as the cake block, looking out from near the top. */
+	public static final EntityDimensions CAKE_BODY = EntityDimensions.scalable(0.875F, 0.5F).withEyeHeight(0.4F);
+
 	private PlayerSize() {
 	}
 
 	/** Server side: the player is holding R (grow = true) or L (grow = false). Change size by one step. */
 	public static void resize(ServerPlayer player, boolean grow) {
 		double size = getSize(player);
-		// Being smaller than normal is only for cakes.
+		// Shrinking below normal is only for cakes. A person who was a small cake is already smaller.
 		double smallest = CakeState.isCake(player) ? MIN_SCALE : NORMAL_SCALE;
 
 		if (!grow && size <= smallest) {
@@ -60,19 +66,25 @@ public final class PlayerSize {
 	}
 
 	/**
-	 * Server side, every tick: a small cake who has turned back into a person grows back to
-	 * normal, a step at a time. If there is no room yet, they wait until there is.
+	 * You just became a cake, or a person again. The size stays the same, but a cake is wider and
+	 * a person is taller, so the new body may not fit where the old one did.
 	 */
-	public static void growBackToNormal(ServerPlayer player) {
-		double size = getSize(player);
-		if (size >= NORMAL_SCALE || CakeState.isCake(player)) {
+	public static void onShapeChanged(Player player) {
+		Vec3 oldPosition = player.position();
+		player.refreshDimensions(); // also moves you off a wall: see PlayerMixin
+		if (!(player instanceof ServerPlayer serverPlayer)) {
 			return;
 		}
-		boolean grew = setSize(player, Math.min(size * STEP, NORMAL_SCALE));
-		// Once every 2 seconds is enough to say why nothing is happening.
-		if (!grew && player.tickCount % 40 == 0) {
-			player.sendOverlayMessage(Component.translatable("message.cakemod.no_room"));
+		if (!fits(player)) {
+			player.setPose(Pose.SWIMMING); // crawl, like Minecraft does under a low roof
 		}
+		// Still stuck, for example a big cake in a tunnel? Then shrink until it fits.
+		AttributeInstance scale = player.getAttribute(Attributes.SCALE);
+		while (!fits(player) && scale.getBaseValue() > MIN_SCALE) {
+			scale.setBaseValue(scale.getBaseValue() / STEP);
+			player.refreshDimensions();
+		}
+		tellClientIfMoved(serverPlayer, oldPosition);
 	}
 
 	/**
@@ -81,8 +93,10 @@ public final class PlayerSize {
 	 */
 	public static void fitAfterRespawn(ServerPlayer player) {
 		double size = getSize(player);
-		setSize(player, NORMAL_SCALE);
-		setSize(player, size);
+		if (size > NORMAL_SCALE) {
+			setSize(player, NORMAL_SCALE);
+			setSize(player, size);
+		}
 	}
 
 	/**
@@ -90,44 +104,41 @@ public final class PlayerSize {
 	 *
 	 * <p>Why check? A bigger body can reach into the block next to you, and then you can walk
 	 * into it and suffocate. For animals Minecraft shuffles them out of the way by itself
-	 * (see {@code Entity.refreshDimensions}), but it skips players, so we do it here.
+	 * (see {@code Entity.refreshDimensions}), but it skips players, so PlayerMixin does that.
 	 */
 	private static boolean setSize(ServerPlayer player, double newSize) {
-		AttributeInstance scale = player.getAttribute(Attributes.SCALE);
-		if (scale == null) {
-			return false;
-		}
-		double oldSize = scale.getBaseValue();
-		EntityDimensions oldBody = player.getDimensions(player.getPose());
-
-		scale.setBaseValue(newSize);
+		double oldSize = getSize(player);
+		Vec3 oldPosition = player.position();
+		player.getAttribute(Attributes.SCALE).setBaseValue(newSize);
 		player.refreshDimensions(); // resize the body now, not at the next tick, so we can check it
 
 		// Getting smaller always fits: the new body is inside the old one.
 		if (newSize <= oldSize || fits(player)) {
-			return true;
-		}
-
-		// Up against something? Move away from it by as much as we grew, if there is space there.
-		Vec3 oldPosition = player.position();
-		if (!player.isPassenger() && player.fudgePositionAfterSizeChange(oldBody) && fits(player)) {
-			// Your own game decides where you are, so it has to be told. The "relatives" are the
-			// things to leave alone: which way you look and how fast you are moving.
-			player.connection.teleport(new PositionMoveRotation(player.position(), Vec3.ZERO, 0.0F, 0.0F),
-					Relative.union(Relative.DELTA, Relative.ROTATION));
+			tellClientIfMoved(player, oldPosition);
 			return true;
 		}
 
 		// No room at all: put everything back.
-		scale.setBaseValue(oldSize);
+		player.getAttribute(Attributes.SCALE).setBaseValue(oldSize);
 		player.refreshDimensions();
 		player.setPos(oldPosition);
 		return false;
 	}
 
 	/** True if no block is inside the player's body. The tiny deflate lets you touch blocks. */
-	private static boolean fits(ServerPlayer player) {
+	public static boolean fits(LivingEntity player) {
 		return player.noPhysics || player.level().noBlockCollision(player, player.getBoundingBox().deflate(1.0E-5));
+	}
+
+	/**
+	 * Your own game decides where you are, so if the server moves you it has to say so. The
+	 * "relatives" are the things to leave alone: which way you look and how fast you are moving.
+	 */
+	private static void tellClientIfMoved(ServerPlayer player, Vec3 oldPosition) {
+		if (!player.position().equals(oldPosition)) {
+			player.connection.teleport(new PositionMoveRotation(player.position(), Vec3.ZERO, 0.0F, 0.0F),
+					Relative.union(Relative.DELTA, Relative.ROTATION));
+		}
 	}
 
 	private static double getSize(ServerPlayer player) {

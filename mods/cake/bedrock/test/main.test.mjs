@@ -54,10 +54,10 @@ test("growing beside a wall moves you away from it", () => {
 	start(CAKE);
 	use(SHRINK, 5);
 	fill(-8, 0, 1, 8, 20, 1); // the wall's face is at z = 1
-	player.location.z = 1 - 0.3 * 0.25;
+	player.location.z = 1 - 0.4375 * 0.25;
 	use(GROW, 8);
 	assert.equal(player.size, 6);
-	assert.ok(player.location.z < 1 - 0.3 * 6 + 0.03);
+	assert.ok(player.location.z < 1 - 0.4375 * 6 + 0.03);
 });
 
 test("growing in a small hole stops when it is full", () => {
@@ -66,31 +66,59 @@ test("growing in a small hole stops when it is full", () => {
 	fill(-1, 0, -1, 1, 1, 1);
 	blocks.delete("0,0,0");
 	use(GROW, 8);
-	assert.equal(player.size, 0.5);
+	assert.equal(player.size, 1); // a cake is 0.875 wide, so 1.5x is too wide for the hole
 	assert.match(player.message, /No room/);
 });
 
 test("walking into a wall while growing puts you right again", () => {
 	start(CAKE);
 	fill(-8, 0, 3, 8, 20, 3);
-	player.location.z = 2.35;
+	player.location.z = 2.3;
 	useItem(GROW);
-	player.location.z = 2.7; // your own game was a step ahead
+	player.location.z = 2.55; // your own game was a step ahead
 	wait(8);
 	assert.equal(insideABlock(), false);
 });
 
-test("a small cake who turns back grows to normal, once there is room", () => {
+// Eats the last slices up to this many, from a cake out of the way.
+function eatUpTo(slices) {
+	player.saved["cakemod:slices"] = slices - 1;
+	cake.at = "0,0,-9";
+	cake.bites = 0;
+	bite();
+	wait(8);
+}
+
+test("you keep your size when you turn back, and can then only grow", () => {
 	start(CAKE);
-	use(SHRINK, 5);
-	fill(-1, 0, -1, 1, 1, 1);
-	blocks.delete("0,0,0");
-	player.saved["cakemod:slices"] = 70;
-	wait(100);
+	use(SHRINK, 2);
 	assert.equal(player.size, 0.5);
-	blocks.clear();
+	eatUpTo(70);
 	wait(100);
+	assert.equal(player.looksLikeCake, false);
+	assert.equal(player.size, 0.5);
+	use(SHRINK, 1);
+	assert.equal(player.size, 0.5);
+	use(GROW, 1);
+	assert.equal(player.size, 0.75);
+});
+
+test("turning back under a low roof makes you just small enough", () => {
+	start(CAKE);
+	fill(-1, 1, -1, 1, 1, 1);
+	eatUpTo(70);
+	assert.equal(player.size, 0.5);
+	assert.equal(insideABlock(), false);
+});
+
+test("turning into a cake beside a wall moves you off it", () => {
+	start(62);
+	fill(-8, 0, 1, 8, 5, 1);
+	player.location.z = 0.7;
+	eatUpTo(63);
+	assert.equal(player.looksLikeCake, true);
 	assert.equal(player.size, 1);
+	assert.equal(insideABlock(), false);
 });
 
 test("a giant who comes back to life in a small place is normal size again", () => {

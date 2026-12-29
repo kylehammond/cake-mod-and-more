@@ -3,8 +3,9 @@
 - **Eat cake** (hold the button to keep eating), even when you are not hungry. After 9 whole cakes you are a cake;
   one more and you are yourself again.
 - **Use the Grow or Shrink Mushroom** to change size, from 0.25x to 6x. You are given both when you join.
-- **Only a cake can be smaller than a normal player.** A small cake who turns back grows to normal size, as soon as
-  there is room.
+- **Only a cake can shrink below normal size.** You keep your size when you turn back into a person, unless you are
+  somewhere too low to stand: then you get just small enough.
+- **The cake is alive:** it hops and waddles when you walk, stretches when you jump, and squashes when you land.
 - **You never grow into a block.** Beside a wall you are moved away from it, and in a small space you stop growing.
 
 ## Build it (on the Mac)
@@ -35,8 +36,11 @@ multiplayer. After changing the mod, raise `version` in both manifests so Minecr
 - [ ] The mushrooms change your size. Does the camera height follow? Does a big size fit through anything?
 - [ ] As a person, the Shrink Mushroom stops at normal size.
 - [ ] As a small cake, stand against a wall and grow: you are moved off the wall, and not hurt.
-- [ ] As a small cake in a hole one block big, growing stops at 0.5x.
-- [ ] Turn back while small: you grow to normal by yourself.
+- [ ] As a small cake in a hole one block big, growing stops at 1x, and no side of the cake pokes into a block.
+- [ ] Turn back while small: you stay small, and can grow but not shrink.
+- [ ] Walk around tiny in a hole one block wide: you can't move into a block, or see through one.
+- [ ] The cake hops, waddles, stretches and squashes. It should not turn when you turn (if it spins twice as fast
+      instead, remove the minus sign in `cake.animation.json`).
 - [ ] Size and shape survive dying and rejoining.
 
 ## How it works
@@ -47,4 +51,5 @@ multiplayer. After changing the mod, raise `version` in both manifests so Minecr
 | `behavior_pack/scripts/rules.js` | The numbers and rules, testable without the game. |
 | `test/` | Runs the rules, and all of `main.js`, in a tiny pretend Minecraft. |
 | `build.py` | Adds sizes and the cake look to Mojang's player files, and zips the add-on. |
+| `resource_pack/animations/cake.animation.json` | The cake's movements. The numbers come from `WOBBLE` in `build.py`. |
 | `resource_pack/models/entity/cake.geo.json` | The cake's shape, painted with the game's own cake textures. |

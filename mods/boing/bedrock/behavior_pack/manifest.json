@@ -1,0 +1,22 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Boing",
+    "description": "Use a stick to bounce.",
+    "uuid": "fd58568d-aba0-45b4-8b53-e34d802ba385",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 70]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "c4c13b76-e7a9-4a28-9a8a-aff4605bf073",
+      "version": [1, 0, 0]
+    }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.12.0" }
+  ]
+}

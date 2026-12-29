@@ -12,4 +12,5 @@ One repo for a collection of Minecraft mod ideas: `mods/<name>/java` (Fabric) an
 
 ## Checks
 - Java: `cd mods/<name>/java && ./mc build && ./mc runClientGameTest` (opens the game and plays it, about 2 minutes)
+  Boing has no tests, on purpose: keep it as bare as a mod can be.
 - Bedrock: `cd mods/<name>/bedrock && node --test test/*.mjs && python3 build.py` (makes `dist/*.mcaddon`)

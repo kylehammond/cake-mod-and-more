@@ -3,7 +3,8 @@
 	"package": "com.cakemod.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
-		"CakeBlockMixin"
+		"CakeBlockMixin",
+		"PlayerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

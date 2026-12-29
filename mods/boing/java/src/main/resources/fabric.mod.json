@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 1,
+	"id": "boing",
+	"version": "1.0.0",
+	"name": "Boing",
+	"description": "Right-click with a stick to bounce.",
+	"entrypoints": {
+		"main": ["com.boing.Boing"]
+	},
+	"depends": {
+		"minecraft": "~26.4.1",
+		"fabric-api": "*"
+	}
+}

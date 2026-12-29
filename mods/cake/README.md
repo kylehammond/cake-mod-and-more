@@ -1,6 +1,7 @@
 # Cake Mod
 
-A small Minecraft: Java Edition mod, written to be read by first-time modders.
+A small Minecraft: Java Edition mod, written to be read by first-time modders. Never seen a mod before? Look at
+[Boing](../boing/README.md) first.
 
 ![A player who has turned into a cake](docs/cake.png)
 
@@ -9,7 +10,8 @@ A small Minecraft: Java Edition mod, written to be read by first-time modders.
 - Eat **9 whole cakes** and you turn into a cake.
 - Eat **one more whole cake** and you turn back to normal. One more again and you are a cake again, and so on.
 - Hold **R** to get bigger and **L** to get smaller.
-- Only a cake can be smaller than a normal player. A small cake who turns back grows to normal size, as soon as there is room.
+- Only a cake can shrink below normal size. You keep your size when you turn back into a person.
+- The cake is alive: it hops and waddles when you walk, stretches when you jump, and squashes when you land.
 - You never grow into a block. Beside a wall you are moved away from it, and in a small space you stop growing.
 
 Three things worth knowing:
@@ -81,10 +83,13 @@ Read the files in this order. Each one starts with a comment explaining what it 
 | `java/src/main/java/com/cakemod/mixin/CakeBlockMixin.java` | A mixin: how to add code inside Minecraft's own cake block. |
 | `java/src/main/java/com/cakemod/PlayerSize.java` | Changing size with the game's built-in `scale` attribute. |
 | `java/src/main/java/com/cakemod/ResizePayload.java` | A network message from client to server. |
+| `java/src/main/java/com/cakemod/mixin/PlayerMixin.java` | Giving a cake player a cake-shaped hitbox. |
 | `java/src/client/java/com/cakemod/client/CakeModClient.java` | The R and L keys. |
-| `java/src/client/java/com/cakemod/client/CakeRendering.java` | How Minecraft draws entities, in two steps. |
+| `java/src/client/java/com/cakemod/client/CakeRendering.java` | How Minecraft draws entities, in two steps. Also the cake's animation. |
 | `java/src/client/java/com/cakemod/client/mixin/AvatarRendererMixin.java` | Drawing step 1: notice that a player is a cake. |
 | `java/src/client/java/com/cakemod/client/mixin/LivingEntityRendererMixin.java` | Drawing step 2: draw a cake instead of a person. |
+| `java/src/client/java/com/cakemod/client/mixin/JigglyPlayerMixin.java` | The jelly wobble: animation with a spring. |
+| `java/src/client/java/com/cakemod/client/mixin/CameraMixin.java` | Stopping tiny players from seeing through walls. |
 | `java/src/main/resources/assets/cakemod/lang/en_us.json` | All the text the mod shows, in one place. |
 | `java/src/gametest/java/com/cakemod/test/CakeModPlayTest.java` | A robot that plays the real game to test the mod. |
 

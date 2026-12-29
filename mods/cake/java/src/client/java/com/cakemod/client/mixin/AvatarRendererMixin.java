@@ -2,6 +2,7 @@ package com.cakemod.client.mixin;
 
 import com.cakemod.CakeState;
 import com.cakemod.client.CakeRendering;
+import com.cakemod.client.Jiggly;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
@@ -62,6 +63,7 @@ public abstract class AvatarRendererMixin {
 			}
 			// Blocks.CAKE.defaultBlockState() is a whole, uneaten cake.
 			this.cakemod$blockModelResolver.update(cakeModel, Blocks.CAKE.defaultBlockState(), CakeRendering.DISPLAY_CONTEXT);
+			state.setData(CakeRendering.STRETCH, entity instanceof Jiggly jiggly ? jiggly.cakemod$getStretch(partialTicks) : 0.0F);
 		} else if (cakeModel != null) {
 			// Render states are reused between frames, so wipe any cake left from before.
 			cakeModel.clear();

@@ -6,6 +6,7 @@ import java.util.function.Function;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.CameraType;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
@@ -35,9 +36,12 @@ public class CakeModPlayTest implements FabricClientGameTest {
 			cakeBesideAWall();
 			cakeInALowTunnel();
 			smallCakeTurnsBack();
+			turnsBackInAHole();
+			walksAroundInAHole();
 			eatingCountsSlices();
 			respawningInANarrowGap();
 			respawningInTheOpen();
+			photographTheAnimation();
 		}
 		if (!failures.isEmpty()) {
 			throw new AssertionError("Failed:\n" + failures);
@@ -81,23 +85,70 @@ public class CakeModPlayTest implements FabricClientGameTest {
 		command("fill -1 -61 -1 1 -59 1 stone outline"); // a hole exactly one block big, with a roof
 		hold(GROW, 100);
 		stayedOutOfBlocks("growing in a hole");
-		check("growing stops when the hole is full, at " + size(), size() > 0.4 && size() < 0.7);
+		check("growing stops when the hole is full, at " + size(), size() > 1.0 && size() < 1.15);
 		game.waitTicks(20);
 		unhurt("growing in a hole");
 	}
 
 	private void smallCakeTurnsBack() {
 		start(63);
-		hold(SHRINK, 90);
+		hold(SHRINK, 30);
+		double before = size();
+		setSlices(70);
+		game.waitTicks(20);
+		check("you keep your size when you turn back", size() == before && size() < 1.0);
+		hold(SHRINK, 20);
+		check("a small person cannot shrink any more", size() == before);
+		hold(GROW, 5);
+		check("a small person can grow", size() > before);
+	}
+
+	/** A person is taller than a cake, so turning back in a hole one block high needs a crawl. */
+	private void turnsBackInAHole() {
+		start(63);
 		command("fill -1 -61 -1 1 -59 1 stone outline");
 		setSlices(70);
-		game.waitTicks(100);
-		stayedOutOfBlocks("turning back in a hole");
-		check("a person with no room waits", size() < 1.0);
+		for (int i = 0; i < 20; i++) {
+			game.waitTick();
+			stayedOutOfBlocks("turning back in a hole");
+		}
+		check("same size after turning back in a hole", size() == 1.0);
 		unhurt("turning back in a hole");
-		command("fill -1 -60 -1 1 -59 1 air");
-		game.waitTicks(100);
-		check("a person grows back to normal once there is room", size() == 1.0);
+	}
+
+	/** Bumps into every side of a hole one block wide, as a normal and a tiny cake and person. */
+	private void walksAroundInAHole() {
+		for (int shrinkTicks : new int[] {0, 90}) {
+			start(63);
+			command("fill -2 -61 -2 2 -58 2 stone");
+			command("fill 0 -60 0 0 -58 0 air");
+			command("tp @a 0.5 -60 0.5 0 0");
+			setHealthFull();
+			if (shrinkTicks > 0) {
+				hold(SHRINK, shrinkTicks);
+			}
+			for (int slices : new int[] {63, 70}) {
+				setSlices(slices);
+				game.waitTicks(10);
+				String who = (shrinkTicks > 0 ? "a tiny " : "a normal ") + (slices == 63 ? "cake" : "person") + " walks in a hole";
+				game.getInput().holdKey(WALK);
+				for (int turn = 0; turn < 360; turn += 45) {
+					float yRot = turn;
+					game.runOnClient(minecraft -> minecraft.player.setYRot(yRot));
+					for (int i = 0; i < 8; i++) {
+						game.waitTick();
+						stayedOutOfBlocks(who);
+						check("the screen is not inside a block while " + who, game.computeOnClient(minecraft -> {
+							var camera = minecraft.gameRenderer.mainCamera();
+							AABB screen = camera.getCullFrustum().getNearPlaneBounds().move(camera.position());
+							return minecraft.level.noBlockCollision(minecraft.player, screen);
+						}));
+					}
+				}
+				game.getInput().releaseKey(WALK);
+				unhurt(who);
+			}
+		}
 	}
 
 	/** Right-clicks a real cake until it is gone, starting 1 slice short of 9 whole cakes. */
@@ -110,10 +161,12 @@ public class CakeModPlayTest implements FabricClientGameTest {
 		game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 		game.waitTicks(5);
 		check("slice 63 makes you a cake", isCake());
+		command("tp @a 0.9 -60 -0.5 0 10"); // a cake's eyes are lower, so look less far down
 		game.getInput().holdMouseFor(InputConstants.MOUSE_BUTTON_RIGHT, 40);
 		game.waitTicks(5);
 		check("a cake has 7 slices, slices " + slices(), slices() == 69 && isCake());
 		command("setblock 0 -60 1 cake");
+		game.waitTicks(5);
 		game.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 		game.waitTicks(5);
 		check("the 10th whole cake turns you back", !isCake());
@@ -150,6 +203,31 @@ public class CakeModPlayTest implements FabricClientGameTest {
 		check("size and shape survive dying", size() == before && isCake());
 	}
 
+	/** Leaves pictures of the moving cake in build/run/clientGameTest/screenshots, to look at. */
+	private void photographTheAnimation() {
+		start(63);
+		game.runOnClient(minecraft -> {
+			minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			minecraft.player.setXRot(15);
+		});
+		game.waitTicks(20);
+		game.takeScreenshot("still");
+		game.getInput().holdKey(WALK);
+		game.waitTicks(8);
+		for (int i = 0; i < 4; i++) {
+			game.waitTicks(2);
+			game.takeScreenshot("walk");
+		}
+		game.getInput().releaseKey(WALK);
+		game.waitTicks(10);
+		game.getInput().holdKeyFor(InputConstants.KEY_SPACE, 2);
+		for (int i = 0; i < 9; i++) {
+			game.waitTicks(2);
+			game.takeScreenshot("jump");
+		}
+		game.runOnClient(minecraft -> minecraft.options.setCameraType(CameraType.FIRST_PERSON));
+	}
+
 	// --- helpers ---
 
 	/** An empty world, a normal-sized player in the middle facing the wall, and this many slices eaten. */
@@ -158,12 +236,19 @@ public class CakeModPlayTest implements FabricClientGameTest {
 		setSlices(slices);
 		onPlayer(player -> {
 			player.getAttribute(Attributes.SCALE).setBaseValue(1.0);
-			player.setHealth(player.getMaxHealth());
 			player.getFoodData().setFoodLevel(10); // too hungry to heal, so any damage shows
 			return null;
 		});
 		command("tp @a 0.5 -60 0.5 0 0");
+		setHealthFull();
 		game.waitTicks(10);
+	}
+
+	private void setHealthFull() {
+		onPlayer(player -> {
+			player.setHealth(player.getMaxHealth());
+			return null;
+		});
 	}
 
 	private void hold(int key, int ticks) {
